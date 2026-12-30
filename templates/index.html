@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>Green Building Energy Efficiency</title>
+<meta name="description" content="Predict heating and cooling load of a building using the ENB2012 dataset. Project by Aman Pandey, Edunet x Shell internship.">
+<style>
+  :root{
+    color-scheme:light;
+    --accent:#1d6fb8; --accent-dark:#185c99; --accent-text:#1d6fb8; --accent-contrast:#fff;
+    --ink:#1e242b; --muted:#5d6874; --line:#dbe2ea; --line-soft:#e7edf3;
+    --bg:#f5f7fa; --card:#fff; --soft:#f2f6fb;
+    --control-bg:#fff; --control-border:#bcc9d6; --warn:#8a5a00; --scene-bg:#edf2f8;
+    --accent-active:#144a7d; --seg-bg:#eaf0f7; --focus-ring:rgba(29,111,184,.30);
+    --hover-bg:#f0f6fc; --active-bg:#e1edf8; --seg-hover:rgba(255,255,255,.75);
+    --control-border-hover:#8fb0cc; --you:#c85a0a; --you-fill:#e07b24;
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --accent:#2b7fc7; --accent-dark:#3790d9; --accent-text:#7db9e8; --accent-contrast:#fff;
+    --ink:#e7edf3; --muted:#a3b1bf; --line:#2c3744; --line-soft:#242f3b;
+    --bg:#11161d; --card:#1a212b; --soft:#202a36;
+    --control-bg:#1f2935; --control-border:#3a4a5c; --warn:#e0aa4e; --scene-bg:#141b24;
+    --accent-active:#256fae; --seg-bg:#232f3d; --focus-ring:rgba(125,185,232,.38);
+    --hover-bg:#243242; --active-bg:#2a3d52; --seg-hover:rgba(255,255,255,.08);
+    --control-border-hover:#546c84; --you:#ffa94d; --you-fill:#ffa94d;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.55;font-size:15.5px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    transition:background-color .2s ease,color .2s ease}
+  .top,.box,footer,.result{transition:background-color .2s ease,border-color .2s ease}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+  a{color:var(--accent-text);text-decoration:none}
+  a:hover{text-decoration:underline}
+  button{font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  a:focus-visible,select:focus-visible,input:focus-visible{
+    outline:2px solid var(--accent-text);outline-offset:2px}
+  button:focus-visible{outline:none;box-shadow:0 0 0 3px var(--focus-ring)}
+
+  /* header */
+  .top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+  .top-in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between;padding:14px 0}
+  h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+  .subtitle{margin:2px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
+  nav{display:flex;flex-wrap:wrap;gap:2px;font-size:13.5px}
+  nav a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:8px;
+    color:var(--muted);font-weight:600;transition:background-color .15s ease,color .15s ease}
+  nav a:hover{background:var(--soft);color:var(--accent-dark);text-decoration:none}
+  nav a:active{background:var(--active-bg)}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:none;
+    background:var(--control-bg);border:1px solid var(--control-border);border-radius:8px;color:var(--muted);
+    cursor:pointer;box-shadow:0 1px 1px rgba(23,35,52,.06);
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .05s ease}
+  .theme-toggle:hover{border-color:var(--control-border-hover);background:var(--hover-bg);color:var(--accent-dark)}
+  html[data-theme="dark"] .theme-toggle:hover{color:var(--accent-text)}
+  .theme-toggle:active{background:var(--active-bg);transform:translateY(1px)}
+  .theme-toggle svg{width:20px;height:20px}
+  .theme-toggle .icon-sun{display:none}
+  html[data-theme="dark"] .theme-toggle .icon-sun{display:block}
+  html[data-theme="dark"] .theme-toggle .icon-moon{display:none}
+  @media(max-width:640px){
+    .top-in{flex-direction:column;align-items:stretch;gap:10px;padding:12px 0}
+    .top-actions{gap:8px}
+    nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1}
+    nav a{padding:0 4px}
+  }
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start;padding:22px 0 4px;scroll-margin-top:88px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+  @media(max-width:880px){.grid,.cols{grid-template-columns:1fr}}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+  h2{font-size:16.5px;margin:0 0 4px;font-weight:650}
+  h3{font-size:14.5px;margin:0 0 6px;font-weight:650}
+  .small{color:var(--muted);font-size:13px;margin:0}
+  .box-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .box-head h2,.box-head h3{margin:0}
+  section{padding:28px 0 2px;scroll-margin-top:88px}
+  .viewer{scroll-margin-top:88px}
+  section > p{max-width:74ch;margin:6px 0 14px}
+
+  /* inputs */
+  .field{padding:10px 0;border-top:1px solid var(--line-soft)}
+  .field:first-of-type{border-top:0;padding-top:8px}
+  .f-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .f-head label{font-weight:600;font-size:14px}
+  .f-val{font-variant-numeric:tabular-nums;color:var(--accent-text);font-weight:650;font-size:14px;white-space:nowrap}
+  input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--accent-text);height:28px;cursor:pointer}
+  select{width:100%;margin-top:8px;padding:0 12px;border:1px solid var(--control-border);border-radius:8px;
+    background:var(--control-bg);font:inherit;font-size:14px;min-height:44px;color:var(--ink);cursor:pointer;
+    transition:border-color .15s ease,box-shadow .15s ease}
+  select:hover{border-color:var(--control-border-hover)}
+  select:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--focus-ring)}
+  /* segmented controls: orientation + heating/cooling */
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px;padding:4px;
+    background:var(--seg-bg);border:1px solid var(--line);border-radius:10px}
+  .seg button,.toggle button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;
+    border:1px solid transparent;background:transparent;border-radius:7px;padding:0 6px;
+    font-size:13.5px;font-weight:600;line-height:1;color:var(--muted);cursor:pointer;white-space:nowrap;
+    transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
+  .seg button:hover,.toggle button:hover{background:var(--seg-hover);color:var(--ink)}
+  .seg button:active,.toggle button:active{background:var(--active-bg)}
+  .seg button[aria-pressed=true],.toggle button[aria-pressed=true]{
+    background:var(--accent);color:var(--accent-contrast);font-weight:650;
+    box-shadow:0 1px 2px rgba(15,64,110,.25)}
+  .seg button[aria-pressed=true]:hover,.toggle button[aria-pressed=true]:hover{background:var(--accent-dark)}
+  .seg button[aria-pressed=true]:active,.toggle button[aria-pressed=true]:active{background:var(--accent-active)}
+  /* primary */
+  .predict{display:inline-flex;align-items:center;justify-content:center;width:100%;margin-top:16px;
+    background:var(--accent);color:var(--accent-contrast);border:1px solid var(--accent);border-radius:8px;
+    padding:0 20px;font-size:15px;font-weight:650;letter-spacing:.01em;line-height:1;cursor:pointer;min-height:50px;
+    box-shadow:0 1px 2px rgba(15,64,110,.20);
+    transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease,transform .05s ease}
+  .predict:hover{background:var(--accent-dark);border-color:var(--accent-dark);box-shadow:0 2px 4px rgba(15,64,110,.20)}
+  .predict:active{background:var(--accent-active);border-color:var(--accent-active);box-shadow:none;transform:translateY(1px)}
+  /* secondary */
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;
+    background:var(--control-bg);border:1px solid var(--control-border);border-radius:8px;
+    font-size:14px;font-weight:600;line-height:1;color:var(--ink);cursor:pointer;white-space:nowrap;
+    box-shadow:0 1px 1px rgba(23,35,52,.06);
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .05s ease}
+  .btn:hover{border-color:var(--control-border-hover);background:var(--hover-bg);color:var(--accent-dark)}
+  html[data-theme="dark"] .btn:hover{color:var(--accent-text)}
+  .btn:active{background:var(--active-bg);box-shadow:none;transform:translateY(1px)}
+  .btn:disabled{opacity:.45;background:var(--soft);box-shadow:none;cursor:not-allowed}
+  .btn:disabled:hover{border-color:var(--control-border);background:var(--soft);color:var(--ink)}
+  .btn:disabled:active{transform:none}
+  .btn-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .btn-row .btn{width:100%}
+  .changed{display:none;margin-top:10px;font-size:13px;color:var(--warn)}
+  .changed.on{display:block}
+
+  /* results */
+  .result-line{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media(max-width:560px){.result-line{grid-template-columns:1fr 1fr}
+    .result.total{grid-column:1/-1}}
+  .result{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:13px 15px;background:var(--soft)}
+  .result .unit:last-child{margin-top:auto;padding-top:4px}
+  .result .name{font-size:12.5px;color:var(--muted);font-weight:650;text-transform:uppercase;letter-spacing:.04em}
+  .result .num{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+  .result .unit{font-size:12.5px;color:var(--muted)}
+  .rating{margin:16px 0 0;font-size:15px}
+  .rating b{font-size:16.5px}
+  .rating .letter{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;
+    color:var(--accent-contrast);font-weight:700;margin-right:8px;vertical-align:-8px}
+  .tips{margin:8px 0 0;padding-left:20px}
+  .tips li{margin:3px 0}
+  .tips-head{margin-top:18px}
+
+  /* 3d */
+  .viewer{margin-top:20px}
+  #scene{display:block;width:100%;height:330px;background:var(--scene-bg);border:1px solid var(--line);
+    border-radius:8px;touch-action:none;cursor:grab}
+  #scene:active{cursor:grabbing}
+  .viewer .small{margin-top:7px}
+  .legend{display:flex;align-items:center;gap:10px;margin-top:10px;
+    font-size:12.5px;color:var(--muted);font-weight:600}
+  .legend-bar{position:relative;flex:1;height:10px;border-radius:5px;border:1px solid var(--line);
+    background:linear-gradient(90deg,#2f9e44,#e3b505 36%,#e07b24 67%,#c0392b)}
+  .legend-marker{position:absolute;top:50%;left:40%;width:14px;height:14px;border-radius:50%;
+    background:var(--card);border:2.5px solid var(--ink);transform:translate(-50%,-50%)}
+
+  /* compare + history */
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px 8px;text-align:left;border-top:1px solid var(--line-soft);vertical-align:top}
+  th{border-top:0;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  td.win{font-weight:700;color:var(--accent-text)}
+  .verdict{margin:12px 0 0;font-size:14px}
+  .verdict:empty{display:none}
+  .hist{list-style:none;margin:10px 0 0;padding:0}
+  .hist li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;
+    padding:9px 0;border-top:1px solid var(--line-soft);font-size:14px}
+  .hist .h-main{font-variant-numeric:tabular-nums}
+  .hist .h-sub{color:var(--muted);font-size:12.5px;width:100%}
+  .hist .btn{min-height:40px;padding:0 14px;font-size:13.5px;margin-left:auto}
+  .hist-empty{margin-top:10px}
+
+  /* chart + models */
+  .chart-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .toggle{display:inline-flex;gap:4px;padding:4px;background:var(--seg-bg);
+    border:1px solid var(--line);border-radius:10px}
+  .toggle button{padding:0 18px}
+  #scatter{width:100%;height:330px;display:block;margin-top:8px}
+  .your-house{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;
+    padding:10px 14px;background:var(--soft);border:1px solid var(--line);border-radius:8px}
+  .your-dot{width:20px;height:20px;flex:none;border-radius:50%;background:var(--you-fill);
+    border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--you)}
+  .your-house-label{font-size:14px;font-weight:650;color:var(--muted)}
+  .your-house strong{margin-left:auto;font-size:26px;line-height:1.15;color:var(--you);
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chart-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:4px;
+    font-size:13px;font-weight:600;color:var(--muted)}
+  .chart-legend span{display:inline-flex;align-items:center;gap:7px}
+  .chart-legend i{display:inline-block;flex:none}
+  .lg-dot{width:10px;height:10px;border-radius:50%;background:#5b9bd5}
+  .lg-line{width:22px;height:3px;border-radius:2px;background:#e05252}
+  .lg-you{width:15px;height:15px;border-radius:50%;background:var(--you-fill);
+    border:2.5px solid var(--card);box-shadow:0 0 0 1.5px var(--you)}
+  .live-bars{margin-top:14px;display:grid;gap:7px}
+  .bar-row{display:grid;grid-template-columns:104px 1fr 52px;align-items:center;gap:10px;font-size:12.5px}
+  .bar-label{color:var(--muted);font-weight:600;white-space:nowrap}
+  .bar-track{height:12px;background:var(--soft);border:1px solid var(--line-soft);border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;width:0;border-radius:6px;transition:width .18s ease}
+  #barHeat{background:#e07b24}
+  #barCool{background:#2b7fc7}
+  #barAvg{background:#8a97a5}
+  .bar-val{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+  .chart-note{margin-top:10px}
+  @media(max-width:560px){.bar-row{grid-template-columns:86px 1fr 46px;gap:8px}}
+  @media(max-width:640px){#scatter{height:290px}#scene{height:300px}}
+
+  footer{margin-top:44px;border-top:1px solid var(--line);background:var(--card);
+    padding:18px 0 calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  footer p{margin:0;color:var(--muted);font-size:13.5px}
+  @media(max-width:560px){
+    .toggle{display:grid;grid-template-columns:1fr 1fr;width:100%}
+    .chart-head{gap:8px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    button,nav a,select,body,.top,.box,footer,.result,.bar-fill{transition:none}
+    .predict:active,.btn:active{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <div class="top-in">
+    <div>
+      <h1>Green Building Energy Efficiency</h1>
+      <p class="subtitle">Heating &amp; cooling load prediction</p>
+    </div>
+    <div class="top-actions">
+      <nav aria-label="Sections">
+        <a href="#predictor">Predictor</a>
+        <a href="#viewer">3D</a>
+        <a href="#compare">Compare</a>
+        <a href="#performance">Models</a>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" aria-pressed="true">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </div>
+</div></header>
+
+<main class="wrap">
+
+  <div class="grid" id="predictor">
+    <!-- inputs -->
+    <div class="box">
+      <div class="box-head">
+        <h2>Inputs</h2>
+        <button class="btn" id="resetBtn" type="button">Reset</button>
+      </div>
+      <div id="inputs"></div>
+      <button class="predict" id="predictBtn" type="button">Predict</button>
+      <p class="changed" id="changedNote">Inputs changed — predict again.</p>
+    </div>
+
+    <!-- result + 3d -->
+    <div>
+      <div class="box" aria-live="polite">
+        <h2>Result</h2>
+        <div class="result-line">
+          <div class="result">
+            <div class="name">Heating load</div>
+            <div class="num" id="heatNum">—</div>
+            <div class="unit">kWh/m²/year</div>
+            <div class="unit" id="heatDelta"></div>
+          </div>
+          <div class="result">
+            <div class="name">Cooling load</div>
+            <div class="num" id="coolNum">—</div>
+            <div class="unit">kWh/m²/year</div>
+            <div class="unit" id="coolDelta"></div>
+          </div>
+          <div class="result total">
+            <div class="name">Total load</div>
+            <div class="num" id="totalNum">—</div>
+            <div class="unit">kWh/m²/year</div>
+            <div class="unit" id="totalDelta"></div>
+          </div>
+        </div>
+        <p class="rating"><span class="letter" id="ratingLetter">–</span><b id="ratingText">—</b></p>
+
+        <h3 class="tips-head">Tips</h3>
+        <ul class="tips" id="tips"></ul>
+
+        <div class="btn-row">
+          <button class="btn" id="saveABtn" type="button">Save A</button>
+          <button class="btn" id="saveBBtn" type="button">Save B</button>
+          <button class="btn" id="copyBtn" type="button">Copy</button>
+        </div>
+        <p class="small" id="actionNote" style="margin-top:8px" aria-live="polite"></p>
+      </div>
+
+      <div class="viewer" id="viewer">
+        <h2>3D</h2>
+        <canvas id="scene" aria-label="Simple 3D view of the building. Drag to rotate."></canvas>
+        <p class="small" id="dimNote">Drag to rotate.</p>
+        <div class="legend" aria-label="Building colour shows efficiency, green is efficient, red is inefficient">
+          <span>Efficient</span>
+          <div class="legend-bar"><span class="legend-marker" id="effMarker"></span></div>
+          <span>Inefficient</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="compare">
+    <h2>Compare</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>A vs B</h3>
+        <table>
+          <thead><tr><th scope="col"></th><th scope="col" class="n">A</th><th scope="col" class="n">B</th></tr></thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+        <p class="verdict" id="compareVerdict"></p>
+      </div>
+      <div class="box">
+        <div class="box-head">
+          <h3 style="margin:0">History</h3>
+          <button class="btn" id="clearHistBtn" type="button" disabled>Clear</button>
+        </div>
+        <p class="small hist-empty" id="histEmpty">No predictions yet.</p>
+        <ul class="hist" id="histList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="performance">
+    <h2>Models</h2>
+    <div class="cols">
+      <div class="box">
+        <div class="chart-head">
+          <h3 id="chartTitle" style="margin:0">Actual vs Predicted (Heating Load)</h3>
+          <div class="toggle" role="group" aria-label="Choose load">
+            <button type="button" id="scHeat" aria-pressed="true">Heating</button>
+            <button type="button" id="scCool" aria-pressed="false">Cooling</button>
+          </div>
+        </div>
+        <div class="your-house" aria-live="polite">
+          <span class="your-dot" aria-hidden="true"></span>
+          <span class="your-house-label" id="yourHouseLabel">Your house &middot; Heating load</span>
+          <strong id="yourHouseValue">&mdash;</strong>
+        </div>
+        <canvas id="scatter" role="img" aria-label="Scatter chart of actual versus predicted load"></canvas>
+        <div class="chart-legend" aria-hidden="true">
+          <span><i class="lg-dot"></i>Test buildings</span>
+          <span><i class="lg-line"></i>Ideal fit</span>
+          <span><i class="lg-you"></i>Your house</span>
+        </div>
+        <div class="live-bars" aria-label="Current heating and cooling load compared with the dataset average">
+          <div class="bar-row">
+            <span class="bar-label">Heating</span>
+            <div class="bar-track"><div class="bar-fill" id="barHeat"></div></div>
+            <span class="bar-val" id="barHeatVal">—</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Cooling</span>
+            <div class="bar-track"><div class="bar-fill" id="barCool"></div></div>
+            <span class="bar-val" id="barCoolVal">—</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">Dataset avg</span>
+            <div class="bar-track"><div class="bar-fill" id="barAvg"></div></div>
+            <span class="bar-val" id="barAvgVal">23.5</span>
+          </div>
+        </div>
+        <p class="small chart-note">Blue dots are test buildings. The big orange dot is your house &mdash; it shows predicted load only.</p>
+      </div>
+      <div class="box">
+        <h3>Algorithms</h3>
+        <table>
+          <thead><tr><th scope="col">Model</th><th scope="col">Target</th><th scope="col" class="n">R&sup2;</th><th scope="col" class="n">RMSE</th></tr></thead>
+          <tbody>
+            <tr><td><b>Linear Regression</b></td><td>Heating</td><td class="n">0.91</td><td class="n">3.0</td></tr>
+            <tr><td><b>Linear Regression</b></td><td>Cooling</td><td class="n">0.89</td><td class="n">3.1</td></tr>
+          </tbody>
+        </table>
+        <p class="small" style="margin-top:10px">Trained on 614 buildings, tested on 154 &middot; 80/20 split</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="dataset">
+    <h2>Dataset</h2>
+    <p>ENB2012 — 768 simulated buildings, 8 inputs, heating and cooling loads (Tsanas &amp; Xifara, UCI).</p>
+    <p class="small">Defaults are dataset averages. Predictions are estimates.</p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <p><b>Aman Pandey</b> · Edunet × Shell internship ·
+  <a href="https://github.com/alexa124/EnergyEfficiency-GreenBuilding" target="_blank" rel="noopener">GitHub</a></p>
+</div></footer>
+
+<script>
+"use strict";
+var ORIENT={2:"North",3:"East",4:"South",5:"West"};
+var GAD={0:"No glazing",1:"Uniform",2:"North side",3:"East side",4:"South side",5:"West side"};
+/* defaults = ENB2012 dataset averages */
+var DEFAULTS={rc:0.76,sa:671.7,wa:318.5,ra:176.6,h:5.25,orient:3,ga:0.23,gad:1};
+var state=Object.assign({},DEFAULTS);
+var lastResult=null, designA=null, designB=null, predHistory=[];
+
+/* ---------- canvas colours (light / dark) ---------- */
+var PAL_LIGHT={card:"#ffffff",grid:"#e2eaf2",tick:"#677586",line:"#1d6fb8",point:"rgba(47,111,208,.60)",label:"#4d5d6e",ideal:"#d92d20",you:"#dd6b0f",
+  scene:"#edf2f8",ground:"#d3dfea",window:"#8fc3dd",door:"#6b543a",north:"#4d5d6e",edge:"rgba(0,0,0,.18)"};
+var PAL_DARK={card:"#1a212b",grid:"#2c3744",tick:"#93a5b8",line:"#7db9e8",point:"rgba(106,169,232,.65)",label:"#b4c4d4",ideal:"#ff6b6b",you:"#ffa94d",
+  scene:"#141b24",ground:"#22303f",window:"#7fb3c8",door:"#8a6b4a",north:"#c6d4e2",edge:"rgba(255,255,255,.14)"};
+function themePalette(){
+  return document.documentElement.getAttribute("data-theme")==="dark"?PAL_DARK:PAL_LIGHT;
+}
+
+/* ---------- dark mode toggle ---------- */
+var themeToggle=document.getElementById("themeToggle");
+themeToggle.addEventListener("click",function(){
+  var dark=document.documentElement.getAttribute("data-theme")!=="dark";
+  document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+  themeToggle.setAttribute("aria-pressed",dark?"true":"false");
+  themeToggle.setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");
+  drawScatter(scatterMode);
+});
+
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+
+/* Linear Regression for heating and cooling, trained on ENB2012
+   (80/20 train-test split, random_state 42). Inputs in order:
+   compactness, surface, wall, roof, height, orientation, glazing, distribution. */
+var MODEL_HEAT=[79.72698,-61.87335,-0.06011,0.03755,-0.04883,4.12367,-0.03244,20.14319,0.21110];
+var MODEL_COOL=[100.59454,-71.08453,-0.06922,0.02542,-0.04732,4.04616,0.05521,14.78759,0.03374];
+function linReg(coef,s){
+  var x=[s.rc,s.sa,s.wa,s.ra,s.h,s.orient,s.ga,s.gad], v=coef[0];
+  for(var i=0;i<8;i++)v+=coef[i+1]*x[i];
+  return v;
+}
+function predict(s){
+  /* kept inside the load range seen in the dataset */
+  var heat=clamp(linReg(MODEL_HEAT,s),6.0,43.1);
+  var cool=clamp(linReg(MODEL_COOL,s),10.9,48.0);
+  return {heat:heat,cool:cool,total:heat+cool};
+}
+function rating(total){
+  if(total<32) return {l:"A",t:"Very efficient",c:"#1e7a34"};
+  if(total<45) return {l:"B",t:"Efficient",c:"#5b8c1e"};
+  if(total<58) return {l:"C",t:"Average",c:"#9a7200"};
+  if(total<72) return {l:"D",t:"Inefficient",c:"#c65a11"};
+  return {l:"E",t:"Very inefficient",c:"#b3261e"};
+}
+function tips(s,p){
+  var r=[];
+  if(s.ga>0.25) r.push("Reduce glazing or add shading.");
+  if(s.rc<0.74) r.push("Use a more compact shape.");
+  if(s.gad===5||s.gad===4) r.push("Move glass off the "+(s.gad===5?"west":"south")+" side.");
+  if(s.h>5.5) r.push("Add wall and roof insulation.");
+  if(s.orient===5) r.push("Try east or north orientation.");
+  if(s.wa>360) r.push("Improve wall insulation.");
+  if(r.length===0) r.push("Design is well balanced.");
+  if(p.total<45 && r.length<3) r.push("Window shading cuts cooling further.");
+  return r.slice(0,3);
+}
+function deltaText(value,average){
+  var d=value-average;
+  if(Math.abs(d)<0.05) return "At average "+average.toFixed(1);
+  return (d<0?"▼ ":"▲ ")+Math.abs(d).toFixed(1)+" vs avg "+average.toFixed(1);
+}
+function summaryText(s,p){
+  var r=rating(p.total);
+  return "Green Building Energy Efficiency — prediction\n"+
+    "Heating load: "+p.heat.toFixed(1)+" kWh/m²/year\n"+
+    "Cooling load: "+p.cool.toFixed(1)+" kWh/m²/year\n"+
+    "Total load: "+p.total.toFixed(1)+" kWh/m²/year\n"+
+    "Rating: "+r.l+" ("+r.t+")\n"+
+    "Inputs: compactness "+s.rc.toFixed(2)+", surface "+s.sa.toFixed(1)+" m², wall "+s.wa.toFixed(1)+
+    " m², roof "+s.ra.toFixed(1)+" m², height "+s.h.toFixed(1)+" m, orientation "+ORIENT[s.orient]+
+    ", glazing "+Math.round(s.ga*100)+"%, distribution "+GAD[s.gad].toLowerCase()+".";
+}
+function designSummary(s){
+  return s.h.toFixed(1)+" m · "+ORIENT[s.orient]+" · "+Math.round(s.ga*100)+"% glass · RC "+s.rc.toFixed(2);
+}
+
+/* ---------- inputs ---------- */
+var FIELDS=[
+ {key:"rc",label:"Relative Compactness",min:0.62,max:0.98,step:0.01,dec:2,unit:""},
+ {key:"sa",label:"Surface Area",min:514.5,max:808.5,step:0.1,dec:1,unit:" m²"},
+ {key:"wa",label:"Wall Area",min:245,max:416.5,step:0.1,dec:1,unit:" m²"},
+ {key:"ra",label:"Roof Area",min:110.25,max:220.5,step:0.05,dec:1,unit:" m²"},
+ {key:"h",label:"Overall Height",min:3.5,max:7,step:0.05,dec:2,unit:" m"},
+ {key:"ga",label:"Glazing Area",min:0,max:0.40,step:0.01,percent:true,unit:"%"}
+];
+var inputsEl=document.getElementById("inputs");
+function fmt(f,v){return f.percent?Math.round(v*100)+"%":v.toFixed(f.dec)+f.unit;}
+function fieldEl(f){
+  var d=document.createElement("div");d.className="field";
+  d.innerHTML='<div class="f-head"><label for="rng-'+f.key+'">'+f.label+'</label>'+
+   '<span class="f-val" id="val-'+f.key+'"></span></div>'+
+   '<input id="rng-'+f.key+'" type="range" min="'+f.min+'" max="'+f.max+'" step="'+f.step+
+   '" aria-label="'+f.label+'">';
+  return d;
+}
+FIELDS.slice(0,5).forEach(function(f){inputsEl.appendChild(fieldEl(f));});
+var oDiv=document.createElement("div");oDiv.className="field";
+oDiv.innerHTML='<div class="f-head"><label>Orientation</label>'+
+ '<span class="f-val" id="orientVal">East</span></div>'+
+ '<div class="seg" role="group" aria-label="Orientation">'+
+ [2,3,4,5].map(function(v){return '<button type="button" data-orient="'+v+'" aria-pressed="false">'+ORIENT[v]+'</button>';}).join("")+'</div>';
+inputsEl.appendChild(oDiv);
+inputsEl.appendChild(fieldEl(FIELDS[5]));
+var gDiv=document.createElement("div");gDiv.className="field";
+gDiv.innerHTML='<div class="f-head"><label for="gadSel">Glazing Distribution</label></div>'+
+ '<select id="gadSel">'+Object.keys(GAD).map(function(k){return '<option value="'+k+'">'+GAD[k]+'</option>';}).join("")+'</select>';
+inputsEl.appendChild(gDiv);
+var gadSel=document.getElementById("gadSel");
+
+function updateDimNote(){
+  document.getElementById("dimNote").textContent=
+    "Drag to rotate · "+state.h.toFixed(1)+" m · "+ORIENT[state.orient]+" · "+Math.round(state.ga*100)+"% glass";
+}
+function markChanged(){
+  document.getElementById("changedNote").classList.add("on");
+  document.getElementById("actionNote").textContent="";
+  updateDimNote();
+  /* bars react live, before Predict is pressed (scatter is dataset-only) */
+  if(typeof scatterMode!=="undefined"&&scatterMode)drawScatter(scatterMode);
+}
+function syncInputs(){
+  FIELDS.forEach(function(f){
+    document.getElementById("rng-"+f.key).value=state[f.key];
+    document.getElementById("val-"+f.key).textContent=fmt(f,state[f.key]);
+  });
+  oDiv.querySelectorAll("[data-orient]").forEach(function(b){
+    b.setAttribute("aria-pressed",parseInt(b.dataset.orient,10)===state.orient?"true":"false");
+  });
+  document.getElementById("orientVal").textContent=ORIENT[state.orient];
+  gadSel.value=String(state.gad);
+}
+FIELDS.forEach(function(f){
+  var rng=document.getElementById("rng-"+f.key);
+  rng.addEventListener("input",function(){
+    state[f.key]=parseFloat(rng.value);
+    document.getElementById("val-"+f.key).textContent=fmt(f,state[f.key]);
+    markChanged();
+  });
+});
+oDiv.querySelectorAll("[data-orient]").forEach(function(b){
+  b.addEventListener("click",function(){
+    state.orient=parseInt(b.dataset.orient,10);
+    syncInputs(); markChanged();
+  });
+});
+gadSel.addEventListener("change",function(){state.gad=parseInt(gadSel.value,10);markChanged();});
+document.getElementById("resetBtn").addEventListener("click",function(){
+  state=Object.assign({},DEFAULTS); syncInputs(); runPredict(false);
+});
+
+/* ---------- predict ---------- */
+function runPredict(record){
+  var p=predict(state), r=rating(p.total);
+  lastResult={inputs:Object.assign({},state),p:p};
+  document.getElementById("heatNum").textContent=p.heat.toFixed(1);
+  document.getElementById("coolNum").textContent=p.cool.toFixed(1);
+  document.getElementById("totalNum").textContent=p.total.toFixed(1);
+  document.getElementById("heatDelta").textContent=deltaText(p.heat,22.3);
+  document.getElementById("coolDelta").textContent=deltaText(p.cool,24.6);
+  document.getElementById("totalDelta").textContent=deltaText(p.total,46.9);
+  var letter=document.getElementById("ratingLetter");
+  letter.textContent=r.l; letter.style.background=r.c;
+  document.getElementById("ratingText").textContent="Rating "+r.l+" · "+r.t;
+  document.getElementById("tips").innerHTML=tips(state,p).map(function(t){return "<li>"+t+"</li>";}).join("");
+  updateDimNote();
+  if(typeof scatterMode!=="undefined"&&scatterMode)drawScatter(scatterMode);
+  document.getElementById("changedNote").classList.remove("on");
+  if(record){
+    var last=predHistory[0];
+    if(!last||JSON.stringify(last.inputs)!==JSON.stringify(state)){
+      predHistory.unshift({inputs:Object.assign({},state),p:p});
+      if(predHistory.length>10)predHistory.pop();
+      renderHistory();
+    }
+  }
+}
+document.getElementById("predictBtn").addEventListener("click",function(){runPredict(true);});
+
+/* ---------- compare ---------- */
+function renderCompare(){
+  var rows=[
+    ["Heating",function(d){return d.p.heat.toFixed(1)+" kWh/m²";},function(d){return d.p.heat;}],
+    ["Cooling",function(d){return d.p.cool.toFixed(1)+" kWh/m²";},function(d){return d.p.cool;}],
+    ["Total",function(d){return d.p.total.toFixed(1)+" kWh/m²";},function(d){return d.p.total;}],
+    ["Rating",function(d){var r=rating(d.p.total);return r.l+" · "+r.t;},null],
+    ["Design",function(d){return designSummary(d.inputs);},null]
+  ];
+  document.getElementById("compareBody").innerHTML=rows.map(function(row){
+    function cell(d,other){
+      if(!d)return '<td class="n">—</td>';
+      var win=row[2]&&other&&row[2](d)<row[2](other);
+      return '<td class="n'+(win?" win":"")+'">'+row[1](d)+'</td>';
+    }
+    return "<tr><td>"+row[0]+"</td>"+cell(designA,designB)+cell(designB,designA)+"</tr>";
+  }).join("");
+  var verdict=document.getElementById("compareVerdict");
+  if(designA&&designB){
+    var diff=Math.abs(designA.p.total-designB.p.total);
+    if(diff<0.05)verdict.textContent="Equal total load.";
+    else verdict.textContent=(designA.p.total<designB.p.total?"A":"B")+
+      " uses "+diff.toFixed(1)+" kWh/m² less.";
+  }else{
+    verdict.textContent=designA||designB
+      ? "Save the other design to compare."
+      : "";
+  }
+}
+function saveDesign(which){
+  if(!lastResult)return;
+  var snapshot={inputs:Object.assign({},lastResult.inputs),p:Object.assign({},lastResult.p)};
+  if(which==="A")designA=snapshot; else designB=snapshot;
+  renderCompare();
+  document.getElementById("actionNote").textContent="Saved as "+which+".";
+}
+document.getElementById("saveABtn").addEventListener("click",function(){saveDesign("A");});
+document.getElementById("saveBBtn").addEventListener("click",function(){saveDesign("B");});
+
+/* ---------- history ---------- */
+function renderHistory(){
+  var list=document.getElementById("histList");
+  document.getElementById("histEmpty").style.display=predHistory.length?"none":"block";
+  document.getElementById("clearHistBtn").disabled=!predHistory.length;
+  list.innerHTML="";
+  predHistory.forEach(function(entry,i){
+    var r=rating(entry.p.total);
+    var li=document.createElement("li");
+    li.innerHTML='<span class="h-main"><b>#'+(predHistory.length-i)+'</b> · Heat '+entry.p.heat.toFixed(1)+
+      ' · Cool '+entry.p.cool.toFixed(1)+' · Total '+entry.p.total.toFixed(1)+' · '+r.l+'</span>'+
+      '<button class="btn" type="button">Restore</button>'+
+      '<span class="h-sub">'+designSummary(entry.inputs)+'</span>';
+    li.querySelector("button").addEventListener("click",function(){
+      state=Object.assign({},entry.inputs); syncInputs(); runPredict(false);
+      document.getElementById("predictor").scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    list.appendChild(li);
+  });
+}
+document.getElementById("clearHistBtn").addEventListener("click",function(){
+  predHistory=[]; renderHistory();
+});
+
+/* ---------- copy result ---------- */
+document.getElementById("copyBtn").addEventListener("click",function(){
+  if(!lastResult)return;
+  var text=summaryText(lastResult.inputs,lastResult.p);
+  var note=document.getElementById("actionNote");
+  function done(){note.textContent="Copied.";}
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{document.execCommand("copy");done();}
+    catch(e){note.textContent="Copy unavailable here.";}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,fallback);
+  }else fallback();
+});
+
+syncInputs();
+runPredict(false);
+renderCompare();
+renderHistory();
+
+/* ---------- actual vs predicted chart ----------
+   Same graph as the Streamlit app: for the selected load, the model's
+   predictions on the 154 held-out test buildings are plotted against
+   their actual loads, with the red ideal-fit line. Switching Heating /
+   Cooling recomputes every point (the same 154 buildings, so the dots
+   visibly move), and the dashed line marks the current building's
+   predicted load, moving live as inputs change. */
+var TEST_HEAT=[[16.47,18.86],[13.17,14.05],[32.82,31.32],[41.32,35.9],[16.69,15.34],[23.8,28.62],[24.31,25.03],[28.67,28.08],[19.52,17.76],[28.07,27.6],[18.46,18.08],[33.08,34.26],[29.79,27.71],[10.37,8.55],[17.69,18.6],[36.95,36.86],[36.64,37.46],[12.3,11.36],[14.7,15.29],[32.38,34.23],[28.67,34.45],[41.4,35.33],[11.7,10.96],[36.86,29.92],[15.37,12.52],[35.89,29.89],[36.57,33.4],[28.91,34.35],[17.5,14.73],[13.99,15.74],[10.42,7.95],[12.3,10.87],[16.93,15.12],[26.84,31.01],[35.94,29.19],[28.18,28.02],[32.72,31.01],[36.9,29.22],[36.06,33.37],[10.7,8.97],[28.15,28.65],[12.32,11.39],[6.37,6.75],[31.84,32.43],[6.79,7.47],[6.4,6.72],[7.1,8.71],[10.8,9.01],[28.66,28.99],[32.46,30.95],[34.95,33.61],[12.93,14.89],[13.0,14.16],[40.12,32.85],[12.27,12.81],[15.32,12.28],[12.45,10.94],[24.6,31.79],[40.68,40.31],[35.99,37.07],[14.37,16.55],[16.54,19.29],[13.02,14.8],[22.89,28.76],[28.61,28.62],[37.1,29.83],[35.45,29.86],[11.68,11.03],[13.0,12.93],[12.03,11.15],[29.14,27.11],[32.84,31.74],[12.47,13.59],[24.23,28.16],[31.64,32.22],[12.16,10.9],[29.06,34.81],[24.7,31.43],[32.26,30.89],[19.34,23.77],[24.38,25.48],[40.0,32.94],[10.68,9.4],[13.91,15.84],[11.6,11.42],[12.43,15.93],[26.46,26.39],[36.13,36.62],[37.12,29.26],[17.37,14.64],[15.18,11.89],[25.38,31.15],[11.13,9.69],[12.95,14.68],[36.59,37.04],[12.86,14.62],[25.36,26.84],[28.31,29.86],[10.66,9.67],[10.71,9.04],[40.78,39.67],[28.37,27.81],[10.36,7.74],[29.83,28.02],[29.43,29.44],[16.76,18.65],[22.58,27.89],[16.44,19.07],[14.08,16.09],[12.41,10.69],[33.12,33.78],[32.31,32.95],[24.63,24.82],[14.72,17.43],[11.69,11.08],[14.66,15.26],[11.2,10.26],[10.39,8.16],[12.12,13.56],[19.68,24.85],[29.06,27.81],[11.16,10.47],[23.93,31.31],[14.6,15.53],[29.68,27.36],[17.88,18.5],[14.53,16.34],[35.48,30.04],[24.23,25.45],[39.97,39.64],[15.55,22.56],[32.31,34.17],[14.6,15.57],[13.97,14.2],[14.4,15.23],[19.0,18.32],[32.06,32.85],[42.96,35.87],[14.5,13.89],[18.88,17.93],[10.75,8.94],[40.6,40.24],[28.55,28.47],[31.53,30.98],[35.73,33.82],[11.42,11.21],[10.07,8.3],[28.09,27.08],[35.01,34.03],[38.98,32.42],[36.66,33.16],[29.34,29.3],[29.54,29.08],[12.17,12.63]];
+var TEST_COOL=[[16.9,19.75],[16.39,16.77],[32.78,32.02],[46.23,36.7],[19.76,17.28],[24.61,31.1],[25.63,27.61],[29.62,29.77],[22.72,19.34],[34.14,29.93],[21.53,19.57],[34.11,35.62],[29.92,30.13],[13.44,12.28],[20.82,19.47],[36.87,37.77],[37.01,37.93],[15.24,14.46],[16.77,17.62],[33.62,35.68],[32.43,35.5],[45.29,36.49],[13.88,14.66],[34.25,32.16],[19.18,15.09],[43.3,32.21],[35.39,34.38],[29.64,35.66],[21.13,17.12],[14.35,17.7],[13.39,12.12],[15.44,14.5],[20.03,17.24],[30.17,33.21],[43.33,32.22],[30.18,29.88],[33.78,32.16],[34.43,32.16],[34.94,34.44],[13.87,13.26],[30.0,29.98],[14.92,14.41],[11.29,11.74],[31.6,33.89],[12.05,12.04],[11.67,11.8],[12.14,13.21],[14.28,13.2],[34.73,31.61],[35.62,32.38],[35.04,34.42],[15.83,16.91],[15.87,16.97],[37.26,34.54],[14.97,15.66],[19.42,15.11],[15.1,14.39],[29.31,33.46],[40.36,40.06],[36.07,37.8],[16.54,18.18],[16.88,19.82],[16.06,17.07],[28.88,31.24],[30.2,30.04],[35.29,32.32],[41.86,32.27],[13.9,14.55],[14.47,15.52],[13.79,14.43],[29.58,29.97],[32.88,32.09],[15.14,15.85],[25.02,31.08],[36.86,33.86],[15.18,14.45],[33.84,35.68],[28.77,33.28],[33.37,31.96],[23.49,27.82],[25.91,27.62],[36.26,34.37],[14.3,13.32],[14.89,17.54],[13.7,14.68],[15.59,17.72],[27.4,29.46],[37.58,37.79],[35.28,32.11],[21.08,17.29],[19.34,14.99],[26.72,33.36],[14.61,13.55],[15.95,16.87],[36.44,37.86],[16.17,16.98],[32.04,29.47],[34.15,31.69],[13.67,13.25],[13.8,13.15],[39.55,39.96],[29.28,29.85],[13.43,12.09],[29.82,29.99],[28.38,31.62],[17.36,19.72],[28.51,31.16],[17.1,19.79],[17.02,18.16],[15.28,14.41],[34.17,35.66],[29.69,33.8],[26.37,27.58],[18.1,19.17],[14.76,14.54],[17.37,17.67],[14.73,13.76],[13.6,12.15],[14.97,15.9],[29.6,28.51],[29.34,29.96],[14.39,13.79],[29.4,34.17],[15.3,17.67],[29.44,29.95],[21.4,19.64],[16.9,18.14],[41.26,32.36],[25.72,27.68],[40.85,40.01],[21.33,26.12],[34.05,35.79],[15.14,17.61],[16.08,16.59],[17.27,17.73],[22.25,19.55],[35.71,33.96],[39.56,36.76],[17.03,16.72],[22.07,19.43],[14.27,13.31],[39.85,40.17],[29.59,29.9],[37.19,32.32],[39.92,34.45],[14.75,14.64],[13.21,12.3],[34.33,30.03],[33.14,34.49],[45.97,34.47],[35.92,34.41],[33.37,31.48],[33.98,31.44],[15.2,15.58]];
+var scatterMode="heat";
+var CHART={
+  heat:{pts:TEST_HEAT,lo:0,hi:45,title:"Actual vs Predicted (Heating Load)",name:"heating"},
+  cool:{pts:TEST_COOL,lo:5,hi:50,title:"Actual vs Predicted (Cooling Load)",name:"cooling"}
+};
+var curPts=null,curLo=0,curHi=45,curPred=null,chartRaf=null;
+var reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* live bars: current heating / cooling vs dataset average (23.5), scale 0-50 */
+function updateLiveBars(){
+  var p=predict(state), avg=(22.3+24.6)/2;
+  document.getElementById("barHeat").style.width=clamp(p.heat/50*100,0,100)+"%";
+  document.getElementById("barCool").style.width=clamp(p.cool/50*100,0,100)+"%";
+  document.getElementById("barAvg").style.width=clamp(avg/50*100,0,100)+"%";
+  document.getElementById("barHeatVal").textContent=p.heat.toFixed(1);
+  document.getElementById("barCoolVal").textContent=p.cool.toFixed(1);
+  document.getElementById("barAvgVal").textContent=avg.toFixed(1);
+  var isHeat=scatterMode==="heat";
+  document.getElementById("yourHouseLabel").textContent=
+    "Your house \u00b7 "+(isHeat?"Heating":"Cooling")+" load";
+  document.getElementById("yourHouseValue").textContent=
+    (isHeat?p.heat:p.cool).toFixed(1)+" kWh/m\u00b2";
+}
+function chartTargetPred(){
+  var p=predict(state);
+  return scatterMode==="heat"?p.heat:p.cool;
+}
+function snapChart(){
+  var t=CHART[scatterMode];
+  curPts=t.pts.map(function(p){return [p[0],p[1]];});
+  curLo=t.lo;curHi=t.hi;curPred=chartTargetPred();
+}
+function drawScatter(mode){
+  scatterMode=mode;
+  updateLiveBars();
+  document.getElementById("chartTitle").textContent=CHART[mode].title;
+  document.getElementById("scatter").setAttribute("aria-label",
+    "Scatter chart of actual versus predicted "+CHART[mode].name+
+    " load for 154 test buildings. Your predicted "+CHART[mode].name+
+    " load is "+chartTargetPred().toFixed(1)+" kilowatt hours per square metre, shown as a big orange dot on the predicted-load axis.");
+  if(!curPts||reduceMotion){snapChart();renderScatter();return;}
+  if(!chartRaf)chartRaf=requestAnimationFrame(chartStep);
+}
+function chartStep(){
+  chartRaf=null;
+  var t=CHART[scatterMode],tp=chartTargetPred(),k=0.16,done=true,i;
+  for(i=0;i<curPts.length;i++){
+    curPts[i][0]+=(t.pts[i][0]-curPts[i][0])*k;
+    curPts[i][1]+=(t.pts[i][1]-curPts[i][1])*k;
+    if(Math.abs(t.pts[i][0]-curPts[i][0])>0.03||Math.abs(t.pts[i][1]-curPts[i][1])>0.03)done=false;
+  }
+  curLo+=(t.lo-curLo)*k;curHi+=(t.hi-curHi)*k;curPred+=(tp-curPred)*k;
+  if(Math.abs(t.lo-curLo)>0.03||Math.abs(t.hi-curHi)>0.03||Math.abs(tp-curPred)>0.03)done=false;
+  if(done)snapChart();
+  renderScatter();
+  if(!done)chartRaf=requestAnimationFrame(chartStep);
+}
+function renderScatter(){
+  var cv=document.getElementById("scatter");
+  var W=cv.clientWidth,H=cv.clientHeight;
+  if(!W||!H||!curPts)return;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  var c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);
+  var pal=themePalette();
+  c.fillStyle=pal.card;c.fillRect(0,0,W,H);
+  var lo=curLo,hi=curHi;
+  var x0=46,y0=H-38,w=W-x0-24,h=y0-24;
+  function X(v){return x0+(v-lo)/(hi-lo)*w;}
+  function Y(v){return y0-(v-lo)/(hi-lo)*h;}
+  c.font="11px sans-serif";
+  for(var v=Math.ceil(lo/10)*10;v<=hi;v+=10){
+    c.strokeStyle=pal.grid;c.lineWidth=1;
+    c.beginPath();c.moveTo(X(v),y0);c.lineTo(X(v),y0-h);c.stroke();
+    c.beginPath();c.moveTo(x0,Y(v));c.lineTo(x0+w,Y(v));c.stroke();
+    c.fillStyle=pal.tick;c.textAlign="center";c.fillText(String(v),X(v),y0+16);
+    c.textAlign="right";c.fillText(String(v),x0-7,Y(v)+4);
+  }
+  /* clip data to the plot area while points are moving */
+  c.save();c.beginPath();c.rect(x0,y0-h,w,h);c.clip();
+  /* red ideal-fit line, actual min to max, as in the Streamlit app */
+  var aMin=Infinity,aMax=-Infinity;
+  curPts.forEach(function(p){if(p[0]<aMin)aMin=p[0];if(p[0]>aMax)aMax=p[0];});
+  c.strokeStyle=pal.ideal;c.lineWidth=2;c.setLineDash([]);
+  c.beginPath();c.moveTo(X(aMin),Y(aMin));c.lineTo(X(aMax),Y(aMax));c.stroke();
+  /* test buildings */
+  c.fillStyle=pal.point;
+  curPts.forEach(function(p){
+    c.beginPath();c.arc(X(p[0]),Y(p[1]),3.2,0,Math.PI*2);c.fill();
+  });
+  /* your house: dashed line at its predicted load. It has no actual
+     load, so its dot sits on the predicted-load (left) axis only --
+     not where the line meets the red line, which would claim an
+     actual load it does not have. */
+  var py=Y(clamp(curPred,lo,hi));
+  c.strokeStyle=pal.you;c.lineWidth=2;c.setLineDash([6,4]);
+  c.beginPath();c.moveTo(x0,py);c.lineTo(x0+w,py);c.stroke();
+  c.setLineDash([]);
+  c.restore();
+  /* your house: big orange dot on the predicted-load axis, with its
+     value in a label right next to it; both move live with the inputs */
+  var label="Your house: "+curPred.toFixed(1)+" kWh/m\u00b2";
+  c.font="700 13px sans-serif";
+  var lw=c.measureText(label).width+20;
+  var lx=Math.min(x0+18,Math.max(x0+14,W-lw-4)),ly=clamp(py-14,y0-h+4,y0-32);
+  c.fillStyle=pal.card;c.strokeStyle=pal.you;c.lineWidth=1.5;
+  c.beginPath();
+  if(c.roundRect)c.roundRect(lx,ly,lw,28,8);else c.rect(lx,ly,lw,28);
+  c.fill();c.stroke();
+  c.fillStyle=pal.you;c.textAlign="center";
+  c.fillText(label,lx+lw/2,ly+19);
+  /* the dot itself, drawn last so nothing covers it */
+  c.beginPath();c.arc(x0,py,12,0,Math.PI*2);
+  c.fillStyle=pal.you;c.fill();
+  c.strokeStyle=pal.card;c.lineWidth=3;c.stroke();
+  /* tiny house mark inside the dot */
+  c.strokeStyle=pal.card;c.lineWidth=2;c.lineJoin="round";c.lineCap="round";
+  c.beginPath();
+  c.moveTo(x0-5.5,py-0.5);c.lineTo(x0,py-5.5);c.lineTo(x0+5.5,py-0.5);
+  c.moveTo(x0-3.8,py-2.2);c.lineTo(x0-3.8,py+4.5);c.lineTo(x0+3.8,py+4.5);c.lineTo(x0+3.8,py-2.2);
+  c.stroke();
+  /* axis labels */
+  c.fillStyle=pal.label;c.font="12px sans-serif";c.textAlign="center";
+  c.fillText("Actual load (kWh/m\u00b2)",x0+w/2,H-6);
+  c.save();c.translate(13,y0-h/2);c.rotate(-Math.PI/2);
+  c.fillText("Predicted load (kWh/m\u00b2)",0,0);c.restore();
+}
+var scHeat=document.getElementById("scHeat"),scCool=document.getElementById("scCool");
+scHeat.addEventListener("click",function(){scHeat.setAttribute("aria-pressed","true");scCool.setAttribute("aria-pressed","false");drawScatter("heat");});
+scCool.addEventListener("click",function(){scCool.setAttribute("aria-pressed","true");scHeat.setAttribute("aria-pressed","false");drawScatter("cool");});
+drawScatter("heat");
+window.addEventListener("resize",function(){renderScatter();});
+if("IntersectionObserver" in window){
+  new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)renderScatter();});})
+    .observe(document.getElementById("scatter"));
+}
+
+/* ---------- simple 3D building (canvas, no library) ---------- */
+var canvas=document.getElementById("scene"), ctx=canvas.getContext("2d");
+var az=0.7, dragging=false, lastX=0, lastY=0, pol=1.05;
+/* Building colour by efficiency: green (low load) -> yellow -> orange -> red (high load).
+   shownTotal eases toward the live prediction, so the colour shifts smoothly
+   as inputs change, even before Predict is pressed. */
+var shownTotal=null, lastMarkerPct=-1;
+var EFF_STOPS=[[30,[47,158,68]],[45,[227,181,5]],[58,[224,123,36]],[72,[192,57,43]]];
+function effColor(total,factor){
+  var t=clamp(total,EFF_STOPS[0][0],EFF_STOPS[EFF_STOPS.length-1][0]);
+  var i=0; while(i<EFF_STOPS.length-2 && t>EFF_STOPS[i+1][0]) i++;
+  var a=EFF_STOPS[i], b=EFF_STOPS[i+1], f=(t-a[0])/(b[0]-a[0]);
+  var rgb=a[1].map(function(v,k){return Math.round((v+(b[1][k]-v)*f)*factor);});
+  return "rgb("+rgb[0]+","+rgb[1]+","+rgb[2]+")";
+}
+canvas.addEventListener("pointerdown",function(e){dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",function(e){
+  if(!dragging)return;
+  az+=(e.clientX-lastX)*0.008; pol=clamp(pol-(e.clientY-lastY)*0.005,0.65,1.35);
+  lastX=e.clientX;lastY=e.clientY;
+});
+["pointerup","pointercancel"].forEach(function(ev){canvas.addEventListener(ev,function(){dragging=false;});});
+
+function draw(){
+  requestAnimationFrame(draw);
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var W=canvas.clientWidth||600,H=canvas.clientHeight||330;
+  if(canvas.width!==Math.round(W*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var pal=themePalette();
+  ctx.fillStyle=pal.scene;ctx.fillRect(0,0,W,H);
+  var targetTotal=predict(state).total;
+  if(shownTotal===null)shownTotal=targetTotal;
+  else{shownTotal+=(targetTotal-shownTotal)*0.08;
+    if(Math.abs(targetTotal-shownTotal)<0.01)shownTotal=targetTotal;}
+  var markerPct=clamp((shownTotal-30)/42,0,1)*100;
+  if(Math.abs(markerPct-lastMarkerPct)>0.2){
+    lastMarkerPct=markerPct;
+    document.getElementById("effMarker").style.left=markerPct+"%";
+  }
+  var baseShade=document.documentElement.getAttribute("data-theme")==="dark"?0.85:1;
+
+  var dist=26, el=Math.PI/2-pol;
+  var cam=[dist*Math.sin(az)*Math.cos(el),dist*Math.sin(el)+2.4,dist*Math.cos(az)*Math.cos(el)];
+  function norm(v){var l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];}
+  function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+  function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+  var fwd=norm([-cam[0],2.6-cam[1],-cam[2]]);
+  var right=norm(cross(fwd,[0,1,0])), up=cross(right,fwd);
+  var scale=(Math.min(W,H)/dist)*1.5;
+  function proj(p){
+    var d=[p[0],p[1]-2.6,p[2]];
+    return {x:W/2+dot(d,right)*scale,y:H/2-dot(d,up)*scale,depth:dot(d,[-fwd[0],-fwd[1],-fwd[2]])};
+  }
+  function poly(pts,fill,stroke){
+    ctx.beginPath();pts.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.closePath();
+    ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+  }
+  /* ground */
+  var g=[];for(var i=0;i<48;i++){var a=i/48*Math.PI*2;g.push(proj([Math.cos(a)*12,0,Math.sin(a)*12]));}
+  poly(g,pal.ground);
+
+  /* building size from inputs */
+  var aspect=1+(0.98-state.rc)/(0.98-0.62)*0.9;
+  var BW=Math.sqrt(state.ra*aspect)*0.6, BD=Math.sqrt(state.ra/aspect)*0.6, BH=state.h*1.05;
+  var rotY={2:0,3:Math.PI/2,4:Math.PI,5:-Math.PI/2}[state.orient];
+  function bp(x,y,z){var c=Math.cos(rotY),s=Math.sin(rotY);return [x*c+z*s,y,-x*s+z*c];}
+  var faces=[
+    {side:"S",n:[0,0,1],shade:1,corners:[[-BW/2,0,BD/2],[BW/2,0,BD/2],[BW/2,BH,BD/2],[-BW/2,BH,BD/2]]},
+    {side:"N",n:[0,0,-1],shade:0.76,corners:[[BW/2,0,-BD/2],[-BW/2,0,-BD/2],[-BW/2,BH,-BD/2],[BW/2,BH,-BD/2]]},
+    {side:"E",n:[1,0,0],shade:0.9,corners:[[BW/2,0,BD/2],[BW/2,0,-BD/2],[BW/2,BH,-BD/2],[BW/2,BH,BD/2]]},
+    {side:"W",n:[-1,0,0],shade:0.84,corners:[[-BW/2,0,-BD/2],[-BW/2,0,BD/2],[-BW/2,BH,BD/2],[-BW/2,BH,-BD/2]]}
+  ];
+  var weights={0:{N:0,E:0,S:0,W:0},1:{N:1,E:1,S:1,W:1},2:{N:2.2,E:.5,S:.3,W:.5},
+               3:{N:.5,E:2.2,S:.5,W:.3},4:{N:.3,E:.5,S:2.2,W:.5},5:{N:.5,E:.3,S:.5,W:2.2}}[state.gad];
+  var list=[];
+  faces.forEach(function(f){
+    var wn=bp(f.n[0],0,f.n[2]);
+    var centre=bp(f.n[0]*BW/2,BH/2,f.n[2]*BD/2);
+    if(dot(wn,[cam[0]-centre[0],cam[1]-centre[1],cam[2]-centre[2]])<=0)return;
+    var pts=f.corners.map(function(c){return proj(bp(c[0],c[1],c[2]));});
+    list.push({depth:pts.reduce(function(s,p){return s+p.depth;},0)/4,draw:function(){
+      poly(pts,effColor(shownTotal,f.shade*baseShade),pal.edge);
+      var len=(f.side==="S"||f.side==="N")?BW:BD;
+      var cols=Math.max(2,Math.round(len/1.7)), rows=state.h>5.25?3:2;
+      var total=cols*rows, show=Math.round(total*clamp(state.ga/0.40*weights[f.side],0,1)), idx=0;
+      function fp(u,v){
+        var bl=f.corners[0],br=f.corners[1],tr=f.corners[2];
+        return proj(bp(bl[0]+(br[0]-bl[0])*u+f.n[0]*0.04, bl[1]+(tr[1]-bl[1])*v, bl[2]+(br[2]-bl[2])*u+f.n[2]*0.04));
+      }
+      for(var rI=0;rI<rows;rI++)for(var cI=0;cI<cols;cI++){
+        idx++;
+        var on=show>0&&Math.floor(idx*show/total)>Math.floor((idx-1)*show/total);
+        if(!on)continue;
+        poly([fp((cI+0.25)/cols,(rI+0.32)/(rows+0.35)),fp((cI+0.75)/cols,(rI+0.32)/(rows+0.35)),
+              fp((cI+0.75)/cols,(rI+0.92)/(rows+0.35)),fp((cI+0.25)/cols,(rI+0.92)/(rows+0.35))],
+             pal.window,pal.edge);
+      }
+      if(f.side==="S")poly([fp(0.46,0),fp(0.54,0),fp(0.54,0.3),fp(0.46,0.3)],pal.door);
+    }});
+  });
+  /* flat roof */
+  var roof=[[-BW/2,BH,BD/2],[BW/2,BH,BD/2],[BW/2,BH,-BD/2],[-BW/2,BH,-BD/2]]
+    .map(function(c){return proj(bp(c[0],c[1],c[2]));});
+  list.push({depth:-99,draw:function(){poly(roof,effColor(shownTotal,0.66*baseShade),pal.edge);}});
+  list.sort(function(a,b){return b.depth-a.depth;});
+  list.forEach(function(item){item.draw();});
+  /* north marker */
+  var nPt=proj([0,0.1,-13.5]);
+  ctx.fillStyle=pal.north;ctx.font="bold 13px sans-serif";ctx.textAlign="center";
+  ctx.fillText("N",nPt.x,nPt.y);
+}
+draw();
+</script>
+</body>
+</html>
