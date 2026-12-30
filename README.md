@@ -4,7 +4,7 @@ This project is part of my **Edunet X Shell Internship** (4 weeks), where I am a
 
 The objective is to understand how building design parameters influence **heating and cooling loads**, and to develop models that can guide sustainable and energy-efficient building designs.  
 
-<p>Visit the live app here: <a href="https://energy-efficiency-green-building-aman-pandey.streamlit.app/" target="_blank">Launch App</a></p>  
+<p>Visit the live app here: <a href="https://energy-efficiency-green-building.vercel.app/" target="_blank">Launch App</a></p>  
 
 ---
 
@@ -46,10 +46,10 @@ The objective is to understand how building design parameters influence **heatin
 ## Week 4
 - Selected **best-performing model** on test set  
 - Conducted **final evaluation** with unseen data  
-- Built an interactive **Streamlit app**:  
+- Built an interactive **web app**:  
   - User inputs building features  
   - Model predicts **Heating & Cooling Loads**  
-- Deployed locally using **Streamlit**  
+- Deployed on **Vercel**: https://energy-efficiency-green-building.vercel.app/  
   
 
 ---
