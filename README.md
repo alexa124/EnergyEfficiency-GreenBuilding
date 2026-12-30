@@ -1,62 +1,61 @@
 # Energy Efficiency of Buildings (Green Building Analysis)
 
-This project is part of my **Edunet X Shell Internship** (4 weeks), where I am analyzing the energy efficiency of buildings using AI and Machine Learning.  
+Predicts **heating load** and **cooling load** of a building from 8 design inputs, so energy-efficient designs can be compared before construction.
 
-The objective is to understand how building design parameters influence **heating and cooling loads**, and to develop models that can guide sustainable and energy-efficient building designs.  
+**Live app:** https://energy-efficiency-green-building.vercel.app/
 
-<p>Visit the live app here: <a href="https://energy-efficiency-green-building.vercel.app/" target="_blank">Launch App</a></p>  
+Built during the **Edunet × Shell India (AICTE) internship** — AI & Data Analytics (Green Skills), 4 weeks.
 
----
+## What it does
 
-## Week 1
-- Defined the problem statement and project scope  
-- Collected and explored the dataset (**ENB2012_data.xlsx**)  
-- Preprocessed the data (renamed columns, checked missing values)  
-- Created feature distribution plots and a correlation heatmap to study relationships  
-- Plotted **Relative Compactness vs Heating Load** to visualize its impact on energy efficiency  
-- Split the dataset into **Train and Test sets** for modeling  
+- Enter 8 building design inputs (relative compactness, surface area, wall area, roof area, overall height, orientation, glazing area, glazing distribution)
+- Predicts heating load and cooling load in kWh/m²/year, with total load and an A–E efficiency rating
+- 3D building preview that changes colour with efficiency (green = efficient, red = inefficient)
+- Actual vs Predicted graph on 154 test buildings, with your building marked
+- Design A vs B comparison, prediction history, dark/light mode
 
----
+## Model
 
-## Week 2
-- Selected **Linear Regression** as the first baseline algorithm  
-- Trained two models separately:  
-  - **Heating Load Model (Y1)**  
-  - **Cooling Load Model (Y2)**  
-- Evaluated the models using metrics:  
-  - **Mean Squared Error (MSE)**  
-  - **Root Mean Squared Error (RMSE)**  
-  - **R² Score**  
-- Plotted **Actual vs Predicted values** for both Heating and Cooling Loads  
-- Observed that Linear Regression gives a decent performance, but there is scope for improvement with advanced models  
+- Dataset: **ENB2012** (Tsanas & Xifara, UCI) — 768 simulated buildings, 8 inputs, 2 targets
+- Algorithm: **Linear Regression** (scikit-learn), separate models for heating (Y1) and cooling (Y2)
+- Split: 80/20 train/test (614 train, 154 test), `random_state=42`
+- Results: Heating **R² 0.91, RMSE 3.0** · Cooling **R² 0.89, RMSE 3.1**
+- Trained coefficients and test predictions are saved in `model.json` by `train.py`
 
----
+## Tech stack
 
-## Week 3
-- Implemented advanced algorithms:  
-  - **Decision Trees**  
-  - **Random Forests**  
-  - **Gradient Boosting (XGBoost/LightGBM)**  
-- Compared performances with baseline  
-- Tuned **hyperparameters** (GridSearchCV/RandomizedSearchCV)  
-- Achieved improved accuracy & reduced error  
+- **Python** — pandas, scikit-learn (`train.py`)
+- **Flask** — serves the app and `/api/predict` endpoint (`app.py`)
+- **HTML, CSS, JavaScript** — frontend in `templates/index.html`, charts drawn on canvas
+- **Vercel** — deployment
 
----
+## Project structure
 
-## Week 4
-- Selected **best-performing model** on test set  
-- Conducted **final evaluation** with unseen data  
-- Built an interactive **web app**:  
-  - User inputs building features  
-  - Model predicts **Heating & Cooling Loads**  
-- Deployed on **Vercel**: https://energy-efficiency-green-building.vercel.app/  
-  
+```
+├── app.py                  # Flask app + prediction API
+├── train.py                # Trains Linear Regression, writes model.json
+├── model.json              # Coefficients, test predictions, R²/RMSE
+├── templates/index.html    # Frontend UI
+├── data/ENB2012_data.xlsx  # Dataset
+├── week1_preprocessing.py  # Week 1 exploration & preprocessing
+└── requirements.txt
+```
 
----
+## Run locally
+
+```bash
+pip install flask pandas scikit-learn openpyxl
+python train.py   # optional: retrain and regenerate model.json
+python app.py     # open http://127.0.0.1:5000
+```
+
+## Internship journey
+
+- **Week 1** — Problem statement, dataset exploration, preprocessing, correlation heatmap, train/test split
+- **Week 2** — Linear Regression baseline for heating and cooling, MSE/RMSE/R² evaluation, Actual vs Predicted plots
+- **Week 3** — Compared Decision Trees, Random Forests and Gradient Boosting (XGBoost/LightGBM) with hyperparameter tuning
+- **Week 4** — Final model selection and interactive web app deployment
 
 ## Why this matters
-Heating and cooling are the largest contributors to building energy consumption.  
 
-By identifying how features like **compactness, surface area, wall area, and glazing ratio** affect these loads, we can design buildings that consume less energy while maintaining comfort.  
-
-The visualizations and models confirm important patterns, such as **compact buildings needing less heating energy**, which supports sustainable architectural choices.
+Heating and cooling are the largest contributors to building energy consumption. Features like compactness, surface area, wall area and glazing ratio strongly affect these loads — for example, compact buildings need less heating energy. Predicting the load from design inputs helps choose designs that consume less energy while maintaining comfort.
