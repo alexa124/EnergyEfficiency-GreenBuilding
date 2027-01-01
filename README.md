@@ -1,6 +1,6 @@
 # Energy Efficiency of Buildings (Green Building Analysis)
 
-Predicts **heating load** and **cooling load** of a building from 8 design inputs, so energy-efficient designs can be compared before construction.
+Predicts **heating load** and **cooling load** of a building from 8 design inputs, so energy-efficient designs can be compared before construction
 
 **Live app:** https://energy-efficiency-green-building.vercel.app/
 
